@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChatZone - Scribble Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --paper-color: #fcfbf7;
+            --pencil-color: #2b2b2b;
+            --accent-blue: #a3d5ff;
+            --accent-green: #caffbf;
+            --accent-pink: #ffadad;
+            --accent-yellow: #fdffb6;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #e8e8e8;
+            background-image: radial-gradient(#aaa 1px, transparent 1px);
+            background-size: 20px 20px;
+            font-family: 'Patrick Hand', cursive;
+            color: var(--pencil-color);
+            margin: 0;
+            padding: 20px;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* The Scribble Container Wrapper */
+        .main-wrapper {
+            background-color: var(--paper-color);
+            width: 100%;
+            max-width: 1000px;
+            height: 90vh;
+            display: flex;
+            flex-direction: column;
+            /* This border-radius creates the "wobbly" hand-drawn shape */
+            border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+            border: 3px solid var(--pencil-color);
+            box-shadow: 10px 10px 0px rgba(0,0,0,0.1);
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Header */
+        header {
+            padding: 15px;
+            border-bottom: 3px solid var(--pencil-color);
+            /* Slightly tilted border for sketch effect */
+            border-bottom-left-radius: 50% 2px;
+            border-bottom-right-radius: 50% 2px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #fff;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 2.5rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 2px 2px 0px var(--accent-blue);
+        }
+
+        .status {
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .dot {
+            width: 12px;
+            height: 12px;
+            background-color: #4cd137;
+            border-radius: 50%;
+            border: 2px solid var(--pencil-color);
+        }
+
+        /* Layout */
+        .content-area {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* Server List (Sidebar) */
+        .sidebar {
+            width: 200px;
+            background-color: #f4f4f4;
+            border-right: 3px solid var(--pencil-color);
+            padding: 15px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .server-title {
+            font-weight: bold;
+            font-size: 1.2rem;
+            text-decoration: underline;
+            margin-bottom: 5px;
+        }
+
+        .server-btn {
+            background: white;
+            border: 2px solid var(--pencil-color);
+            padding: 10px;
+            border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+            cursor: pointer;
+            font-family: 'Patrick Hand', cursive;
+            font-size: 1rem;
+            transition: transform 0.1s;
+        }
+
+        .server-btn:hover {
+            background-color: var(--accent-yellow);
+            transform: scale(1.05) rotate(-1deg);
+        }
+
+        .server-btn.active {
+            background-color: var(--accent-blue);
+            font-weight: bold;
+            box-shadow: 3px 3px 0 var(--pencil-color);
+        }
+
+        /* Chat Area */
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--paper-color);
+        }
+
+        .messages-box {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        /* Message Bubbles */
+        .message {
+            display: flex;
+            align-items: flex-end;
+            gap: 10px;
+            max-width: 80%;
+            animation: popIn 0.3s ease-out;
+        }
+
+        .message.self {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+
+        .bubble {
+            padding: 10px 15px;
+            border: 2px solid var(--pencil-color);
+            background: white;
+            font-size: 1.1rem;
+            position: relative;
+            word-wrap: break-word;
+        }
+
+        /* Scribble Shape Avatars */
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border: 2px solid var(--pencil-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 0.8rem;
+        }
+
+        /* Avatar Shapes */
+        .shape-circle {
+            border-radius: 50%;
+            background-color: var(--accent-pink);
+        }
+        .shape-square {
+            border-radius: 3px;
+            background-color: var(--accent-blue);
+            transform: rotate(3deg);
+        }
+        .shape-rect {
+            width: 50px; /* Wider */
+            border-radius: 2px;
+            background-color: var(--accent-green);
+        }
+        .shape-blob {
+            border-radius: 30% 70% 70% 30% / 30% 30% 70% 70%;
+            background-color: var(--accent-yellow);
+        }
+
+        /* Specific Bubble Styles */
+        .message.bot .bubble {
+            border-radius: 25px 25px 25px 5px;
+            background-color: #fff;
+            box-shadow: 4px 4px 0 rgba(0,0,0,0.1);
+        }
+
+        .message.self .bubble {
+            border-radius: 25px 25px 5px 25px;
+            background-color: var(--accent-blue);
+            box-shadow: -4px 4px 0 rgba(0,0,0,0.1);
+        }
+
+        /* Input Area */
+        .input-area {
+            padding: 20px;
+            background-color: #fff;
+            border-top: 3px solid var(--pencil-color);
+            display: flex;
+            gap: 10px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 15px;
+            font-family: 'Patrick Hand', cursive;
+            font-size: 1.2rem;
+            border: 2px solid var(--pencil-color);
+            border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        input[type="text"]:focus {
+            box-shadow: 2px 2px 0 var(--pencil-color);
+            background-color: #fafafa;
+        }
+
+        button.send-btn {
+            padding: 0 30px;
+            font-family: 'Patrick Hand', cursive;
+            font-size: 1.2rem;
+            font-weight: bold;
+            background-color: var(--accent-green);
+            border: 2px solid var(--pencil-color);
+            border-radius: 5px;
+            cursor: pointer;
+            box-shadow: 3px 3px 0 var(--pencil-color);
+            transition: 0.1s;
+        }
+
+        button.send-btn:active {
+            transform: translate(3px, 3px);
+            box-shadow: none;
+        }
+
+        /* Animations */
+        @keyframes popIn {
+            0% { transform: scale(0); opacity: 0; }
+            80% { transform: scale(1.05); opacity: 1; }
+            100% { transform: scale(1); }
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+            border-left: 2px solid var(--pencil-color);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #888; 
+            border: 2px solid var(--pencil-color);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555; 
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="main-wrapper">
+        <header>
+            <div style="display:flex; align-items:center; gap:10px;">
+                <div style="width:40px; height:40px; background:var(--pencil-color); color:white; display:flex; justify-content:center; align-items:center; border-radius:50%;">CZ</div>
+                <h1>ChatZone</h1>
+            </div>
+            <div class="status">
+                <span class="dot"></span> <span id="server-name-display">New York Server</span>
+            </div>
+        </header>
+
+        <div class="content-area">
+            <div class="sidebar">
+                <div class="server-title">🇺🇸 Servers</div>
+                <button class="server-btn active" onclick="changeServer(this, 'New York')">New York, NY</button>
+                <button class="server-btn" onclick="changeServer(this, 'Los Angeles')">Los Angeles, CA</button>
+                <button class="server-btn" onclick="changeServer(this, 'Chicago')">Chicago, IL</button>
+                <button class="server-btn" onclick="changeServer(this, 'Houston')">Houston, TX</button>
+                <button class="server-btn" onclick="changeServer(this, 'Miami')">Miami, FL</button>
+                <button class="server-btn" onclick="changeServer(this, 'Seattle')">Seattle, WA</button>
+            </div>
+
+            <div class="chat-container">
+                <div class="messages-box" id="messagesBox">
+                    <div class="message bot">
+                        <div class="avatar shape-circle">Bot</div>
+                        <div class="bubble">Welcome to ChatZone! You are connected to the USA Public Network.</div>
+                    </div>
+                </div>
+
+                <div class="input-area">
+                    <input type="text" id="msgInput" placeholder="Type your scribble here..." autocomplete="off">
+                    <button class="send-btn" onclick="sendMessage()">SEND</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const inputField = document.getElementById('msgInput');
+        const messagesBox = document.getElementById('messagesBox');
+        const serverDisplay = document.getElementById('server-name-display');
+
+        // Allow pressing Enter to send
+        inputField.addEventListener("keypress", function(event) {
+            if (event.key === "Enter") {
+                sendMessage();
+            }
+        });
+
+        function changeServer(btn, location) {
+            // Update UI buttons
+            document.querySelectorAll('.server-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            
+            // Update Header
+            serverDisplay.innerText = location + " Server";
+            
+            // Clear Chat and add connection message
+            messagesBox.innerHTML = '';
+            addBotMessage(`Connected to ${location} server...`, 'shape-rect');
+        }
+
+        function sendMessage() {
+            const text = inputField.value.trim();
+            if (text === "") return;
+
+            // Add User Message
+            const userDiv = document.createElement('div');
+            userDiv.className = 'message self';
+            userDiv.innerHTML = `
+                <div class="bubble">${text}</div>
+                <div class="avatar shape-square" style="background-color:white;">You</div>
+            `;
+            messagesBox.appendChild(userDiv);
+            
+            inputField.value = "";
+            scrollToBottom();
+
+            // Simulate Bot Reply after random delay
+            setTimeout(() => {
+                const randomResponses = [
+                    "That's super cool!",
+                    "Hello from the other side of the USA!",
+                    "I like your style.",
+                    "Is it raining where you are?",
+                    "Haha, totally.",
+                    "Wait, really?",
+                    "Anyone want to play a game?",
+                    "ChatZone is the best."
+                ];
+                const randomRes = randomResponses[Math.floor(Math.random() * randomResponses.length)];
+                
+                // Randomize Shape
+                const shapes = ['shape-circle', 'shape-rect', 'shape-blob'];
+                const randomShape = shapes[Math.floor(Math.random() * shapes.length)];
+                
+                addBotMessage(randomRes, randomShape);
+
+            }, 1000 + Math.random() * 1000);
+        }
+
+        function addBotMessage(text, shapeClass) {
+            const botDiv = document.createElement('div');
+            botDiv.className = 'message bot';
+            botDiv.innerHTML = `
+                <div class="avatar ${shapeClass}">User</div>
+                <div class="bubble">${text}</div>
+            `;
+            messagesBox.appendChild(botDiv);
+            scrollToBottom();
+        }
+
+        function scrollToBottom() {
+            messagesBox.scrollTop = messagesBox.scrollHeight;
+        }
+    </script>
+</body>
+</html>
